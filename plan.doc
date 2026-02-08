@@ -1,0 +1,586 @@
+
+
+✅ **React Native is best for Mobile**
+❌ React Native is NOT directly for web (unless you use React Native Web)
+So best combo is:
+
+### Best Architecture Suggestion
+
+✅ **Mobile App:** React Native (Expo)
+✅ **Backend:** Node.js (Express/NestJS)
+✅ **Downloader Engine:** yt-dlp / FFmpeg (via worker service)
+✅ **Storage:** AWS S3 / Cloudflare R2
+✅ **DB:** MongoDB / PostgreSQL
+✅ **Queue:** BullMQ + Redis (for video jobs)
+
+Because direct download from Instagram/YouTube is heavy and needs background processing.
+
+---
+
+Now as you asked, I’m giving you a **full plan in Markdown file format** 👇
+You can copy paste into `PLAN.md`
+
+---
+
+# 📌 PLAN.md — Reel/Short/Video Downloader App (Full Roadmap)
+
+## 🚀 Project Name (Temporary)
+
+**ClipSaver / ReelGrab / VidVault / ShortSnap**
+
+---
+
+# 1. 🎯 Product Goal
+
+A platform where users can:
+
+✅ Paste Instagram Reel / YouTube Video / YouTube Shorts link
+✅ Select Quality (360p/720p/1080p)
+✅ Download video into phone gallery
+✅ Save history inside app
+✅ Share downloaded video
+✅ Login system (optional)
+✅ Subscription model (future)
+
+---
+
+# 2. 👤 User Flow
+
+## User Journey
+
+1. User opens app
+2. User pastes link
+3. Clicks "Download"
+4. Backend validates URL
+5. Backend fetches metadata (thumbnail/title/duration)
+6. User selects quality
+7. Backend processes download
+8. Backend returns downloadable file URL
+9. App downloads file into device gallery
+10. Video saved in download history
+
+---
+
+# 3. ⚙️ Tech Stack (Recommended)
+
+## Frontend (Mobile)
+
+* React Native Expo
+* Expo Router
+* Axios
+* React Query (for API caching)
+* Zustand / Redux Toolkit
+* Expo FileSystem + MediaLibrary
+
+## Frontend (Web)
+
+* Next.js (Recommended)
+* Tailwind CSS
+* React Query
+
+## Backend
+
+* Node.js + Express OR NestJS
+* Redis + BullMQ (Queue System)
+* MongoDB (fast setup) OR PostgreSQL (better scaling)
+* yt-dlp (downloader engine)
+* FFmpeg (format conversion + merge audio/video)
+
+## Hosting
+
+* Backend: VPS / AWS EC2 / Render / Railway
+* Redis: Upstash / Redis Cloud
+* Storage: Cloudflare R2 / AWS S3
+* DB: MongoDB Atlas / Supabase Postgres
+
+---
+
+# 4. 🏗️ System Architecture
+
+## Core Components
+
+### 1. Client Apps
+
+* Mobile App
+* Web App
+
+### 2. API Server
+
+* Authentication
+* Link validation
+* Job creation
+* Job status tracking
+* User history
+
+### 3. Worker Server (Downloader Service)
+
+* Fetch video metadata
+* Download video
+* Convert/merge
+* Upload to storage
+* Update job status
+
+### 4. Storage
+
+* S3/R2 for storing downloaded files
+
+### 5. Queue
+
+* BullMQ + Redis handles jobs safely
+
+---
+
+# 5. 📌 Database Design
+
+## User Table / Collection
+
+```json
+{
+  "_id": "userId",
+  "name": "Ritik",
+  "email": "abc@gmail.com",
+  "passwordHash": "...",
+  "createdAt": "ISO",
+  "isPremium": false
+}
+```
+
+## Download Jobs Table / Collection
+
+```json
+{
+  "_id": "jobId",
+  "userId": "userId",
+  "platform": "youtube | instagram",
+  "originalUrl": "https://...",
+  "title": "Video Title",
+  "thumbnail": "https://...",
+  "duration": 40,
+  "status": "pending | processing | done | failed",
+  "quality": "720p",
+  "downloadUrl": "https://storage/file.mp4",
+  "createdAt": "ISO"
+}
+```
+
+---
+
+# 6. 🔥 Core Features (MVP)
+
+## MVP Must Have
+
+✅ Paste Link
+✅ Detect Platform
+✅ Fetch Video Info
+✅ Download Button
+✅ Quality Options
+✅ Background processing
+✅ Download into Gallery
+✅ Download History
+✅ Share Downloaded File
+✅ Error Handling
+
+---
+
+# 7. 🔐 Security Considerations
+
+### Backend Security
+
+* Rate limit per IP
+* Limit downloads per user/day
+* Validate URLs strictly
+* Block unknown domains
+* Use signed URLs for downloads (expiry 5 min)
+* Do not expose storage bucket public access
+
+### App Security
+
+* Store tokens securely (SecureStore)
+* Prevent abuse with captcha (web)
+
+---
+
+# 8. 🌐 API Design (Endpoints)
+
+## Auth (Optional for MVP)
+
+* POST `/api/auth/register`
+* POST `/api/auth/login`
+* GET `/api/auth/profile`
+
+## Downloader API
+
+### 1. Validate Link & Get Metadata
+
+* POST `/api/video/metadata`
+
+Request:
+
+```json
+{ "url": "https://youtube.com/..." }
+```
+
+Response:
+
+```json
+{
+  "platform": "youtube",
+  "title": "Example Video",
+  "thumbnail": "https://...",
+  "duration": 35,
+  "qualities": ["360p", "720p", "1080p"]
+}
+```
+
+### 2. Create Download Job
+
+* POST `/api/video/download`
+
+Request:
+
+```json
+{ "url": "...", "quality": "720p" }
+```
+
+Response:
+
+```json
+{ "jobId": "abc123" }
+```
+
+### 3. Check Job Status
+
+* GET `/api/video/status/:jobId`
+
+Response:
+
+```json
+{
+  "status": "done",
+  "downloadUrl": "https://signedurl.com/file.mp4"
+}
+```
+
+### 4. User History
+
+* GET `/api/video/history`
+
+---
+
+# 9. ⚙️ Worker Process Flow (Important)
+
+## Worker Steps
+
+1. Receive job from Redis queue
+2. Use `yt-dlp` to fetch formats
+3. Download selected quality
+4. If separate audio/video -> merge using FFmpeg
+5. Save output `.mp4`
+6. Upload to storage (S3/R2)
+7. Generate signed URL
+8. Update DB job status to `done`
+
+---
+
+# 10. 📲 React Native App Modules
+
+## Screens
+
+1. Splash Screen
+2. Home Screen (Paste Link)
+3. Metadata Screen (Preview + Quality)
+4. Download Progress Screen
+5. History Screen
+6. Settings Screen
+
+## Components
+
+* LinkInputBox
+* VideoPreviewCard
+* QualitySelector
+* DownloadButton
+* ProgressBar
+* DownloadItemCard
+
+## Services
+
+* apiClient.js
+* downloadService.js
+* storageService.js
+
+---
+
+# 11. 🧠 Download to Gallery (Expo)
+
+Use:
+
+* `expo-file-system`
+* `expo-media-library`
+
+Flow:
+
+1. Download file to app directory
+2. Save file to MediaLibrary
+3. Show success toast
+
+---
+
+# 12. 🛠️ Step-by-Step Development Plan (TODO)
+
+# Phase 1 — Setup (Day 1-2)
+
+✅ Create repo structure
+
+* `/mobile`
+* `/web`
+* `/backend`
+* `/worker`
+
+✅ Setup backend Node.js + Express
+✅ Setup MongoDB connection
+✅ Setup Redis + BullMQ
+✅ Setup worker process
+
+---
+
+# Phase 2 — Backend MVP (Day 3-5)
+
+## TODO Backend
+
+* [ ] Create `/metadata` endpoint
+* [ ] Create `/download` endpoint
+* [ ] Create `/status/:jobId` endpoint
+* [ ] Add job queue
+* [ ] Implement yt-dlp command execution
+* [ ] Implement ffmpeg merge
+* [ ] Upload output file to storage
+* [ ] Store job status in DB
+* [ ] Implement signed URL response
+
+---
+
+# Phase 3 — Mobile App MVP (Day 6-9)
+
+## TODO Mobile
+
+* [ ] Setup Expo Router navigation
+* [ ] Home UI (paste link)
+* [ ] Call metadata API
+* [ ] Preview screen (thumbnail/title)
+* [ ] Quality selector
+* [ ] Call download API
+* [ ] Poll job status every 2 seconds
+* [ ] Download file when ready
+* [ ] Save to gallery
+* [ ] Show download success screen
+* [ ] History page UI
+
+---
+
+# Phase 4 — Web App MVP (Day 10-12)
+
+## TODO Web
+
+* [ ] Create Next.js UI
+* [ ] Paste link + preview
+* [ ] Download request
+* [ ] Download history
+
+---
+
+# Phase 5 — Polishing + Production (Day 13-15)
+
+## TODO Final
+
+* [ ] Add rate limiting
+* [ ] Add proper logging
+* [ ] Add error messages in UI
+* [ ] Add retry download
+* [ ] Add loading animations
+* [ ] Add file cleanup system (auto delete old videos)
+* [ ] Add cron job for cleanup
+
+---
+
+# 13. 📦 Deployment Plan
+
+## Backend
+
+Deploy API server on:
+
+* AWS EC2 / DigitalOcean VPS / Render
+
+## Worker
+
+Deploy worker on:
+
+* Same server (separate process using PM2)
+* Or separate worker server
+
+## Storage
+
+* Cloudflare R2 (cheap + fast)
+* AWS S3 (best integration)
+
+## Database
+
+* MongoDB Atlas
+
+## Queue
+
+* Redis Cloud / Upstash Redis
+
+---
+
+# 14. 🧹 Cleanup System (Very Important)
+
+### Problem:
+
+Videos consume storage quickly.
+
+### Solution:
+
+Create a scheduled job:
+
+* Delete videos older than 24 hours (free users)
+* Premium users: store for 7 days
+
+---
+
+# 15. 💰 Monetization Ideas
+
+## Free Plan
+
+* 5 downloads/day
+* limited quality
+
+## Premium Plan
+
+* unlimited downloads
+* 1080p/4K support
+* no ads
+* faster processing
+* saved history permanently
+
+---
+
+# 16. 🔥 Advanced Features (After MVP)
+
+* [ ] Login & cloud sync downloads
+* [ ] Multiple link download (batch)
+* [ ] Playlist download
+* [ ] Background downloads in app
+* [ ] Ads integration (AdMob)
+* [ ] Video trimming feature
+* [ ] Video compression feature
+* [ ] Social share inside app
+
+---
+
+# 17. 📌 Folder Structure (Recommended)
+
+## Backend
+
+```
+backend/
+ ├── src/
+ │   ├── controllers/
+ │   ├── routes/
+ │   ├── services/
+ │   ├── queue/
+ │   ├── utils/
+ │   ├── models/
+ │   └── index.js
+ ├── package.json
+ └── .env
+```
+
+## Worker
+
+```
+worker/
+ ├── jobs/
+ ├── downloader/
+ ├── ffmpeg/
+ ├── uploader/
+ ├── index.js
+ └── package.json
+```
+
+## Mobile
+
+```
+mobile/
+ ├── app/
+ ├── components/
+ ├── services/
+ ├── utils/
+ ├── constants/
+ └── package.json
+```
+
+---
+
+# 18. 🧪 Testing Plan
+
+## Backend Testing
+
+* Jest + Supertest
+* Test metadata response
+* Test download job creation
+* Test invalid URL handling
+
+## App Testing
+
+* Manual testing for file saving
+* Android & iOS test
+
+---
+
+# 19. ⚠️ Biggest Challenges (Reality Check)
+
+### Main Problems You Will Face
+
+1. Instagram changes APIs frequently
+2. YouTube blocks bots sometimes
+3. Server cost can increase due to heavy video traffic
+4. Abuse (users may download unlimited videos)
+5. File storage will fill fast
+
+### Solution
+
+* Use rate limits
+* Use queue system
+* Use cleanup cron
+* Use signed URLs
+* Add subscription
+
+---
+
+# 20. ✅ Final Deliverable Checklist
+
+## MVP Completion Checklist
+
+* [ ] Working link paste & preview
+* [ ] Download works for YouTube video
+* [ ] Download works for Shorts
+* [ ] Download works for Instagram Reels
+* [ ] File saved in phone gallery
+* [ ] History works
+* [ ] Backend stable with queue
+* [ ] Deployed worker + API
+
+---
+
+# 🎉 Conclusion
+
+This project can become a scalable product if built with:
+
+✅ Queue System
+✅ Worker Architecture
+✅ Signed URLs
+✅ Cleanup system
+✅ Proper rate limiting
+
+---
+
